@@ -80,7 +80,16 @@ class SyncEngine implements SyncRepository {
   }
 
   @override
-  Future<void> discard(int contactId) => _local.discard(contactId);
+  Future<void> discard(int contactId) async {
+    await _local.discard(contactId);
+    final remoteId = await _local.remoteIdToRefresh(contactId);
+    if (remoteId == null) return;
+    try {
+      await _local.cacheRemote([await _remote.fetchOne(remoteId)]);
+    } on Failure {
+      // Offline: the next page fetch brings the server version back.
+    }
+  }
 
   /// Sends all due changes. Only one run is active at a time; a call during a
   /// run makes it go round once more.
@@ -91,24 +100,29 @@ class SyncEngine implements SyncRepository {
       _runAgain = true;
       return running;
     }
-    return _running = _drain().whenComplete(() => _running = null);
+    return _running = _drain();
   }
 
   Future<void> _drain() async {
-    do {
-      _runAgain = false;
-      _retryTimer?.cancel();
-      if (!await _networkInfo.isOnline) return;
+    try {
+      do {
+        _runAgain = false;
+        _retryTimer?.cancel();
+        if (!await _networkInfo.isOnline) continue;
 
-      for (final contactId in await _local.dueContactIds(_now())) {
-        final change = await _local.claim(contactId);
-        if (change == null) continue;
-        // Stop on a lost connection; the rest would fail the same way.
-        if (!await _send(change)) break;
-      }
-    } while (_runAgain && !_disposed);
-
-    await _scheduleRetry();
+        for (final contactId in await _local.dueContactIds(_now())) {
+          final change = await _local.claim(contactId);
+          if (change == null) continue;
+          // Stop on a lost connection; the rest would fail the same way.
+          if (!await _send(change)) break;
+        }
+        await _scheduleRetry();
+      } while (_runAgain && !_disposed);
+    } finally {
+      // Cleared here, not in a later callback, so no call can slip between
+      // the last check of _runAgain and the end of the run.
+      _running = null;
+    }
   }
 
   /// Returns false if the connection dropped.
