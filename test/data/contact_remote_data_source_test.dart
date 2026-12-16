@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:contacts_manager/core/error/failures.dart';
 import 'package:contacts_manager/features/contacts/data/remote/contact_dto.dart';
 import 'package:contacts_manager/features/contacts/data/remote/contact_remote_data_source.dart';
+import 'package:contacts_manager/features/contacts/domain/entities/contact.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -83,6 +84,40 @@ void main() {
       await expectLater(remote.delete(1), throwsA(matcher));
     });
   }
+
+  test('create and update send the nested body the API expects', () async {
+    final sent = <RequestOptions>[];
+    final remote = source((options) {
+      sent.add(options);
+      return json({'id': 209}, 201);
+    });
+    const details = ContactDetails(firstName: 'Ada', city: 'London');
+
+    expect(await remote.create(details), 209);
+    await remote.update(7, details);
+
+    expect(sent.map((o) => '${o.method} ${o.path}'), [
+      'POST /users/add',
+      'PUT /users/7',
+    ]);
+    expect((sent.first.data as Map)['address'], {
+      'address': '',
+      'city': 'London',
+    });
+  });
+
+  test('a new search cancels the one still running', () async {
+    final tokens = <CancelToken>[];
+    final remote = source((options) {
+      tokens.add(options.cancelToken!);
+      return json({'users': <Object>[]});
+    });
+
+    await remote.search('a');
+    await remote.search('ab');
+
+    expect(tokens.map((t) => t.isCancelled), [true, false]);
+  });
 
   test('maps a timeout and a lost connection', () async {
     for (final (type, matcher) in [

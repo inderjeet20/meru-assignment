@@ -115,6 +115,26 @@ void main() {
       await expectLater(repository.searchRemote('a'), completes);
     });
 
+    test('refreshing a contact updates the cached copy', () async {
+      stubPage([1]);
+      await repository.fetchPage(1, pageSize: 20);
+      final id = (await local.all()).single.id;
+      when(() => remote.fetchOne(1))
+          .thenAnswer((_) async => serverContact(1, firstName: 'Renamed'));
+
+      await repository.refreshContact(id);
+
+      expect((await local.all()).single.details.firstName, 'Renamed');
+    });
+
+    test('a contact with local changes is not refreshed', () async {
+      final id = await repository.createContact(ada);
+
+      await repository.refreshContact(id);
+
+      verifyNever(() => remote.fetchOne(any()));
+    });
+
     test('server data never overwrites a local edit', () async {
       stubPage([1]);
       await repository.fetchPage(1, pageSize: 20);
