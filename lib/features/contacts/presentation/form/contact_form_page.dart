@@ -31,10 +31,12 @@ class ContactFormPage extends StatelessWidget {
           FormStatus.loading => const Center(
             child: CircularProgressIndicator(),
           ),
-          FormStatus.notFound => const StatusView(
-            icon: Icons.person_off_outlined,
-            title: 'Contact not found',
-            message: 'It may have been deleted.',
+          FormStatus.notFound => const SingleChildScrollView(
+            child: StatusView(
+              icon: Icons.person_off_outlined,
+              title: 'Contact not found',
+              message: 'It may have been deleted.',
+            ),
           ),
           _ => _Fields(
             initial: state.initial,

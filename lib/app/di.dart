@@ -44,7 +44,15 @@ Future<GetIt> buildContainer() async {
         remote: di(),
         onLocalChange: di<SyncEngine>().flush,
       ),
-    )
+    );
+  registerUseCases(di);
+  return di;
+}
+
+/// Use cases need only the two repository interfaces, so tests can register
+/// fakes and reuse this.
+void registerUseCases(GetIt di) {
+  di
     ..registerFactory(() => WatchContacts(di()))
     ..registerFactory(() => FetchContactsPage(di()))
     ..registerFactory(() => SearchContacts(di()))
@@ -56,5 +64,4 @@ Future<GetIt> buildContainer() async {
     ..registerFactory(() => SyncNow(di()))
     ..registerFactory(() => RetrySync(di()))
     ..registerFactory(() => DiscardChange(di()));
-  return di;
 }

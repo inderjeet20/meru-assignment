@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/routing/routes.dart';
 import '../../../../core/theme/theme_cubit.dart';
+import '../../domain/entities/contact.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/contact_tile.dart';
 import '../widgets/status_view.dart';
@@ -25,16 +26,7 @@ class ContactListPage extends StatelessWidget {
         onPressed: () => context.push(Routes.newContact),
         child: const Icon(Icons.person_add_alt),
       ),
-      body: const SafeArea(
-        top: false,
-        child: Column(
-          children: [
-            _Banners(),
-            _SearchField(),
-            Expanded(child: _Results()),
-          ],
-        ),
-      ),
+      body: const SafeArea(top: false, child: _Body()),
     );
   }
 }
@@ -202,44 +194,99 @@ class _SearchFieldState extends State<_SearchField> {
   }
 }
 
-class _Results extends StatelessWidget {
-  const _Results();
+/// Header and results share one scroll view: at large text sizes the header
+/// alone can be taller than a small or landscape screen.
+class _Body extends StatelessWidget {
+  const _Body();
+
+  /// Distance from the end at which the next page is requested.
+  static const _loadAhead = 400.0;
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<ContactListCubit, ContactListState>(
-      builder: (context, state) {
-        if (state.phase == ListPhase.loading) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        return RefreshIndicator(
+    final cubit = context.read<ContactListCubit>();
+
+    bool onMetrics(ScrollMetrics metrics) {
+      if (metrics.extentAfter < _loadAhead) cubit.loadMore();
+      return false;
+    }
+
+    // The metrics listener covers a first page too short to scroll.
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: (n) => onMetrics(n.metrics),
+      child: NotificationListener<ScrollUpdateNotification>(
+        onNotification: (n) => onMetrics(n.metrics),
+        child: RefreshIndicator(
           onRefresh: () => _refresh(context),
-          child: switch (state.phase) {
-            ListPhase.ready => _ContactList(state),
-            ListPhase.error => StatusView(
-              icon: state.isOffline ? Icons.cloud_off : Icons.error_outline,
-              title: state.isOffline
-                  ? "You're offline"
-                  : "Couldn't load contacts",
-              message: state.isOffline
-                  ? 'Connect to download contacts. You can still add new ones.'
-                  : state.failure!.message,
-              actionLabel: 'Retry',
-              onAction: () => context.read<ContactListCubit>().refresh(),
+          child: BlocBuilder<ContactListCubit, ContactListState>(
+            builder: (context, state) => CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              slivers: [
+                SliverFloatingHeader(
+                  child: ColoredBox(
+                    color: Theme.of(context).colorScheme.surface,
+                    child: const Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [_Banners(), _SearchField()],
+                    ),
+                  ),
+                ),
+                ..._results(context, state),
+              ],
             ),
-            _ => StatusView(
-              icon: state.query.isEmpty
-                  ? Icons.people_outline
-                  : Icons.search_off,
-              title: state.query.isEmpty ? 'No contacts yet' : 'No matches',
-              message: state.query.isEmpty
-                  ? 'Add your first contact with the button below.'
-                  : 'Nothing matches "${state.query}".',
-            ),
-          },
-        );
-      },
+          ),
+        ),
+      ),
     );
+  }
+
+  List<Widget> _results(BuildContext context, ContactListState state) {
+    Widget fill(Widget child) =>
+        SliverFillRemaining(hasScrollBody: false, child: child);
+
+    return switch (state.phase) {
+      ListPhase.loading => [
+        fill(const Center(child: CircularProgressIndicator())),
+      ],
+      ListPhase.ready => [
+        SliverList.builder(
+          itemCount: state.contacts!.length,
+          itemBuilder: (context, index) => _Row(state.contacts![index]),
+        ),
+        SliverPadding(
+          // Room for the floating button.
+          padding: const EdgeInsets.only(bottom: 88),
+          sliver: SliverToBoxAdapter(child: _Footer(state)),
+        ),
+      ],
+      ListPhase.error => [
+        fill(
+          StatusView(
+            icon: state.isOffline ? Icons.cloud_off : Icons.error_outline,
+            title: state.isOffline
+                ? "You're offline"
+                : "Couldn't load contacts",
+            message: state.isOffline
+                ? 'Connect to download contacts. You can still add new ones.'
+                : state.failure!.message,
+            actionLabel: 'Retry',
+            onAction: () => context.read<ContactListCubit>().refresh(),
+          ),
+        ),
+      ],
+      ListPhase.empty => [
+        fill(
+          StatusView(
+            icon: state.query.isEmpty ? Icons.people_outline : Icons.search_off,
+            title: state.query.isEmpty ? 'No contacts yet' : 'No matches',
+            message: state.query.isEmpty
+                ? 'Add your first contact with the button below.'
+                : 'Nothing matches "${state.query}".',
+          ),
+        ),
+      ],
+    };
   }
 
   Future<void> _refresh(BuildContext context) async {
@@ -253,64 +300,37 @@ class _Results extends StatelessWidget {
   }
 }
 
-class _ContactList extends StatelessWidget {
-  const _ContactList(this.state);
+class _Row extends StatelessWidget {
+  const _Row(this.contact);
 
-  final ContactListState state;
-
-  /// Distance from the end at which the next page is requested.
-  static const _loadAhead = 400.0;
+  final Contact contact;
 
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<ContactListCubit>();
-    final contacts = state.contacts!;
-
-    bool onMetrics(ScrollMetrics metrics) {
-      if (metrics.extentAfter < _loadAhead) cubit.loadMore();
-      return false;
-    }
-
-    // The metrics listener covers a first page too short to scroll.
-    return NotificationListener<ScrollMetricsNotification>(
-      onNotification: (n) => onMetrics(n.metrics),
-      child: NotificationListener<ScrollUpdateNotification>(
-        onNotification: (n) => onMetrics(n.metrics),
-        child: ListView.builder(
-          physics: const AlwaysScrollableScrollPhysics(),
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: const EdgeInsets.only(bottom: 88),
-          itemCount: contacts.length + 1,
-          itemBuilder: (context, index) {
-            if (index == contacts.length) return _Footer(state);
-            final contact = contacts[index];
-            return Dismissible(
-              key: ValueKey(contact.id),
-              direction: DismissDirection.endToStart,
-              background: ColoredBox(
-                color: Theme.of(context).colorScheme.errorContainer,
-                child: const Align(
-                  alignment: Alignment.centerRight,
-                  child: Padding(
-                    padding: EdgeInsets.only(right: 24),
-                    child: Icon(Icons.delete_outline),
-                  ),
-                ),
-              ),
-              // Returns false: the row leaves when local storage drops it.
-              confirmDismiss: (_) async {
-                if (await confirmDelete(context, displayName(contact))) {
-                  await cubit.delete(contact.id);
-                }
-                return false;
-              },
-              child: ContactTile(
-                contact: contact,
-                onTap: () => context.push(Routes.contact(contact.id)),
-              ),
-            );
-          },
+    return Dismissible(
+      key: ValueKey(contact.id),
+      direction: DismissDirection.endToStart,
+      background: ColoredBox(
+        color: Theme.of(context).colorScheme.errorContainer,
+        child: const Align(
+          alignment: Alignment.centerRight,
+          child: Padding(
+            padding: EdgeInsets.only(right: 24),
+            child: Icon(Icons.delete_outline),
+          ),
         ),
+      ),
+      // Returns false: the row leaves when local storage drops it.
+      confirmDismiss: (_) async {
+        if (await confirmDelete(context, displayName(contact))) {
+          await cubit.delete(contact.id);
+        }
+        return false;
+      },
+      child: ContactTile(
+        contact: contact,
+        onTap: () => context.push(Routes.contact(contact.id)),
       ),
     );
   }

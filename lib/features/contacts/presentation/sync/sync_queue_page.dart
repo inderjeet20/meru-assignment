@@ -25,10 +25,14 @@ class SyncQueuePage extends StatelessWidget {
       ),
       body: switch (items) {
         null => const Center(child: CircularProgressIndicator()),
-        [] => const StatusView(
-          icon: Icons.cloud_done_outlined,
-          title: 'All changes synced',
-          message: 'Changes waiting to be sent will appear here.',
+        [] => const Center(
+          child: SingleChildScrollView(
+            child: StatusView(
+              icon: Icons.cloud_done_outlined,
+              title: 'All changes synced',
+              message: 'Changes waiting to be sent will appear here.',
+            ),
+          ),
         ),
         _ => SafeArea(
           child: ListView.separated(

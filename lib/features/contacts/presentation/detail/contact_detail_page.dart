@@ -43,10 +43,12 @@ class ContactDetailPage extends StatelessWidget {
           body: state.isLoading
               ? const Center(child: CircularProgressIndicator())
               : contact == null
-              ? const StatusView(
-                  icon: Icons.person_off_outlined,
-                  title: 'Contact not found',
-                  message: 'It may have been deleted.',
+              ? const SingleChildScrollView(
+                  child: StatusView(
+                    icon: Icons.person_off_outlined,
+                    title: 'Contact not found',
+                    message: 'It may have been deleted.',
+                  ),
                 )
               : _Details(contact),
         );
