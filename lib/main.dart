@@ -1,16 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
-void main() {
-  runApp(const MainApp());
-}
+import 'app/app.dart';
+import 'app/di.dart';
+import 'app/router.dart';
+import 'features/contacts/data/sync/sync_engine.dart';
 
-class MainApp extends StatelessWidget {
-  const MainApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const MaterialApp(
-      home: Scaffold(body: Center(child: Text('Hello World!'))),
-    );
-  }
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final di = await buildContainer();
+  await di<SyncEngine>().start();
+  runApp(ContactsApp(router: createRouter(di), themeCubit: di()));
 }
