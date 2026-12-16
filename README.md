@@ -5,6 +5,33 @@ Every screen reads from a local database. Changes are saved there first, queued,
 
 **Demo (75 s):** [docs/demo.mp4](docs/demo.mp4). It shows paging, search online and offline, create, edit and delete while offline, and the queue syncing on reconnect.
 
+**Download:** [contacts-manager-debug.apk](https://github.com/inderjeet20/meru-assignment/releases/download/v1.0.0/contacts-manager-debug.apk) (Android, debug build, 165 MB)
+
+## Screenshots
+
+<table>
+  <tr>
+    <th>Contact list</th>
+    <th>Detail</th>
+    <th>Form validation</th>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/1-list.png" width="240" alt="Contact list"></td>
+    <td><img src="docs/screenshots/2-detail.png" width="240" alt="Detail"></td>
+    <td><img src="docs/screenshots/3-validation.png" width="240" alt="Form validation"></td>
+  </tr>
+  <tr>
+    <th>Offline, pending sync</th>
+    <th>Sync queue</th>
+    <th>Dark theme</th>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/4-offline.png" width="240" alt="Offline, pending sync"></td>
+    <td><img src="docs/screenshots/5-sync-queue.png" width="240" alt="Sync queue"></td>
+    <td><img src="docs/screenshots/6-dark.png" width="240" alt="Dark theme"></td>
+  </tr>
+</table>
+
 ## Setup and run
 
 Built with **Flutter 3.50.3** (stable), **Dart 3.14.3**, JDK 17. Tested on an Android 15 (API 35) emulator.
