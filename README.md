@@ -54,7 +54,7 @@ flutter test
 
 **Coverage** (`flutter test --coverage`): data and domain layers **about 95%** of lines, the whole app about 87%. These exclude generated code and the Drift table declarations, which never execute.
 
-CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) checks formatting, analysis and tests.
+A GitHub Actions workflow that checks formatting, analysis and tests is in [docs/ci.yml](docs/ci.yml). It is **not active yet**: it runs once copied to `.github/workflows/ci.yml`.
 
 ## Architecture
 
@@ -156,9 +156,9 @@ Failed changes show on the row, in a banner and on the **Sync queue** screen, wh
 
 ## Completed, skipped, known issues
 
-**Completed:** all must-have requirements, all listed edge cases, persisted light/dark theme, CI, widget and layout tests.
+**Completed:** all must-have requirements, all listed edge cases, persisted light/dark theme, widget and layout tests.
 
-**Skipped:** sort options, cursor pagination (the API offers only `limit`/`skip`), golden tests, custom illustrations, background sync while the app is closed.
+**Skipped:** an active CI pipeline (the workflow is written but not enabled), sort options, cursor pagination (the API offers only `limit`/`skip`), golden tests, custom illustrations, background sync while the app is closed.
 
 **Known issues**
 
