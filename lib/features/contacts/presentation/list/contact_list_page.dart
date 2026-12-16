@@ -166,6 +166,9 @@ class _SearchFieldState extends State<_SearchField> {
             builder: (context, value, _) => TextField(
               controller: _controller,
               onChanged: cubit.search,
+              // Otherwise focus, and the keyboard, come back after navigating.
+              onTapOutside: (_) =>
+                  FocusManager.instance.primaryFocus?.unfocus(),
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(
                 hintText: 'Search name or email',
